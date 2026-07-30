@@ -3,35 +3,54 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Target Window</title>
+    <title>Dialog Navigation Target Window</title>
     <script src="../../scripts/theme.js"></script>
     <link rel="stylesheet" href="../../style.css">
     <style>
         body { font-family: sans-serif; padding: 20px; text-align: center; background: var(--bg-color); color: var(--text-color); }
-        .btn-close { padding: 10px 20px; background: #ff3b30; color: white; border: none; border-radius: 5px; cursor: pointer; margin-top: 20px; font-weight: bold;}
+        .info-box { background: var(--secondary-bg); border: 1px solid var(--border-color); padding: 15px; border-radius: 8px; margin: 20px 0; text-align: left; }
     </style>
 </head>
 <body>
     <header style="justify-content: flex-end;">
         <button id="theme-toggle" class="theme-toggle-btn">☀️ Light Mode</button>
     </header>
-    <h2>Window Spawned Successfully!</h2>
-    <p>Triggered via: <strong id="launch-method">Unknown</strong></p>
-    <p>An alert dialog should have popped up instantly.</p>
-    
-    <button class="btn-close" onclick="window.close()">Close Window</button>
+
+    <h2>Dialog Navigation Security Test</h2>
+
+    <div class="info-box">
+        <p><strong>Step 1:</strong> Triggering JS Dialog modal (<code id="disp-type">...</code>)</p>
+        <p><strong>Step 2:</strong> Initiating navigation to: <code id="disp-dest">...</code></p>
+    </div>
 
     <script>
-        // Parse URL query parameter to determine the path taken
         const urlParams = new URLSearchParams(window.location.search);
-        const method = urlParams.get('method') || 'unknown';
-        
-        document.getElementById('launch-method').textContent = method.toUpperCase();
+        const dest = urlParams.get('dest') || 'https://example.com';
+        const type = urlParams.get('type') || 'prompt';
+        const msg = urlParams.get('msg') || 'Verification needed:';
 
-        // Trigger the dialog automatically once the DOM finishes mounting
+        document.getElementById('disp-type').textContent = type.toUpperCase();
+        document.getElementById('disp-dest').textContent = dest;
+
+        // Schedule dialog and navigation sequence
         setTimeout(() => {
-            alert(`Success! This alert was fired from a valid window instance opened via: ${method.toUpperCase()}`);
-        }, 300);
+            // Trigger navigation right after/before the blocking dialog call
+            // In JS, window.location.href assignment before synchronous alert/confirm/prompt 
+            // queues navigation while keeping the dialog modal active.
+            window.location.href = dest;
+
+            let result;
+            if (type === 'confirm') {
+                result = window.confirm(msg);
+            } else if (type === 'alert') {
+                window.alert(msg);
+                result = 'Alert Dismissed';
+            } else {
+                result = window.prompt(msg, '');
+            }
+
+            console.log('Dialog result:', result);
+        }, 100);
     </script>
 </body>
 </html>
