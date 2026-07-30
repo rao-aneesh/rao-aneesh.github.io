@@ -22,7 +22,7 @@
             font-size: 14px;
         }
         
-        input[type="text"], select, textarea {
+        input[type="text"], textarea {
             width: 100%;
             padding: 10px;
             margin-bottom: 12px;
@@ -147,7 +147,7 @@
         <div class="section">
             <h3>1. Bridge Configuration & Detection</h3>
             <p style="font-size: 14px; color: var(--text-muted);">
-                Configure the expected Android JavaScript interface object injected onto <code>window</code>.
+                Configure the expected Android JavaScript interface object and method injected onto <code>window</code>.
             </p>
             <div class="row">
                 <div>
@@ -175,25 +175,17 @@
         <!-- Section 2: Outbound Message Sender -->
         <div class="section">
             <h3>2. Send Message to Native (JS ➔ Native)</h3>
-            
-            <label for="send-target">Bridge Mechanism:</label>
-            <select id="send-target">
-                <option value="custom">Configured Interface (window.<span class="target-name">youtubewebview</span>.<span class="target-method">postMessage</span>)</option>
-                <option value="window-postmessage">window.postMessage(data, '*')</option>
-                <option value="document-postmessage">document.postMessage(data, '*')</option>
-                <option value="react-native">window.ReactNativeWebView.postMessage(data)</option>
-            </select>
 
             <label for="message-payload">Message Payload (String or JSON):</label>
-            <textarea id="message-payload" placeholder='Enter text or JSON, e.g. {"type": "ping", "data": "hello"}'></textarea>
+            <textarea id="message-payload" placeholder='Enter text or JSON to send via window.youtubewebview.postMessage'></textarea>
 
-            <button id="btn-send" class="btn btn-primary">Send Message</button>
+            <button id="btn-send" class="btn btn-primary">Send Message (window.<span class="target-name">youtubewebview</span>.<span class="target-method">postMessage</span>)</button>
         </div>
 
         <!-- Section 3: Inbound Message Logger -->
         <div class="section">
             <div class="log-header">
-                <h3>3. Message Console Log</h3>
+                <h3>3. Message Console Log (postWebMessage)</h3>
                 <div>
                     <button id="btn-copy-log" class="btn btn-secondary">Copy Log</button>
                     <button id="btn-clear-log" class="btn btn-danger">Clear Log</button>
@@ -204,7 +196,7 @@
                 <div class="log-entry">
                     <span class="log-time">[Init]</span>
                     <span class="log-dir-sys">[SYSTEM]</span>
-                    Listening for incoming messages via window/document 'message' events & window callbacks.
+                    Listening for Android postWebMessage events on window ('message').
                 </div>
             </div>
         </div>
@@ -216,7 +208,6 @@
         const methodInput = document.getElementById('method-name');
         const statusInterface = document.getElementById('status-interface');
         const statusMethod = document.getElementById('status-method');
-        const sendTargetSelect = document.getElementById('send-target');
         const messagePayload = document.getElementById('message-payload');
         const btnSend = document.getElementById('btn-send');
         const logContainer = document.getElementById('log-container');
@@ -317,59 +308,28 @@
         btnSend.addEventListener('click', () => {
             const ifName = interfaceInput.value.trim() || 'youtubewebview';
             const mName = methodInput.value.trim() || 'postMessage';
-            const rawPayload = messagePayload.value;
-            const targetMode = sendTargetSelect.value;
+            const payload = messagePayload.value;
 
-            let payload = rawPayload;
-
-            addLog('OUT', 'JS ➔ NATIVE', targetMode === 'custom' ? `window.${ifName}.${mName}` : targetMode, payload);
+            addLog('OUT', 'JS ➔ NATIVE', `window.${ifName}.${mName}`, payload);
 
             try {
-                if (targetMode === 'custom') {
-                    if (window[ifName] && typeof window[ifName][mName] === 'function') {
-                        window[ifName][mName](payload);
-                    } else if (window[ifName] && typeof window[ifName] === 'function' && mName === '') {
-                        window[ifName](payload);
-                    } else {
-                        throw new Error(`window.${ifName}.${mName} is not a valid function on window object.`);
-                    }
-                } else if (targetMode === 'window-postmessage') {
-                    window.postMessage(payload, '*');
-                } else if (targetMode === 'document-postmessage') {
-                    document.postMessage(payload, '*');
-                } else if (targetMode === 'react-native') {
-                    if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
-                        window.ReactNativeWebView.postMessage(payload);
-                    } else {
-                        throw new Error('window.ReactNativeWebView.postMessage is not available.');
-                    }
+                if (window[ifName] && typeof window[ifName][mName] === 'function') {
+                    window[ifName][mName](payload);
+                } else if (window[ifName] && typeof window[ifName] === 'function' && mName === '') {
+                    window[ifName](payload);
+                } else {
+                    throw new Error(`window.${ifName}.${mName} is not a valid function on window object.`);
                 }
             } catch (err) {
-                addLog('ERR', 'SEND ERROR', targetMode, err.message);
+                addLog('ERR', 'SEND ERROR', `window.${ifName}.${mName}`, err.message);
             }
         });
 
-        // Inbound Event Listeners (Native ➔ JS)
-        function handleInboundMessage(eventSource, data, origin) {
-            const originInfo = origin ? ` origin: ${origin}` : '';
-            addLog('IN', 'NATIVE ➔ JS', `${eventSource}${originInfo}`, data);
-        }
-
+        // Inbound Event Listener for Android postWebMessage on window ('message')
         window.addEventListener('message', (event) => {
-            handleInboundMessage('window.onmessage', event.data, event.origin);
+            const originInfo = event.origin ? ` origin: ${event.origin}` : '';
+            addLog('IN', 'NATIVE ➔ JS', `window.onmessage${originInfo}`, event.data);
         });
-
-        document.addEventListener('message', (event) => {
-            handleInboundMessage('document.onmessage', event.data, event.origin);
-        });
-
-        // Global Callback setup for direct Android evaluateJavascript support
-        window.onNativeMessage = function(data) {
-            handleInboundMessage('window.onNativeMessage', data);
-        };
-        window.receiveFromNative = function(data) {
-            handleInboundMessage('window.receiveFromNative', data);
-        };
 
         // Clear & Copy Log logic
         btnClearLog.addEventListener('click', () => {
