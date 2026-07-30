@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Native Bridge Tester</title>
+    <link rel="stylesheet" href="../../style.css">
+    <style>
+        .section {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .section:last-child { border: none; }
+        
+        label {
+            display: block;
+            font-weight: bold;
+            margin-top: 10px;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+        
+        input[type="text"], select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 12px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 14px;
+        }
+
+        textarea {
+            font-family: monospace;
+            resize: vertical;
+            min-height: 90px;
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+        }
+        .row > div {
+            flex: 1;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .badge-success { background-color: #34c759; color: white; }
+        .badge-danger { background-color: #ff3b30; color: white; }
+        .badge-warning { background-color: #ff9500; color: white; }
+
+        .status-box {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 6px;
+            padding: 12px;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .status-item:last-child { border-bottom: none; }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 8px;
+            transition: background 0.2s ease;
+        }
+        .btn-primary { background-color: #007aff; }
+        .btn-primary:active { background-color: #0056b3; }
+        .btn-secondary { background-color: #6c757d; font-size: 14px; padding: 8px 12px; width: auto; }
+        .btn-danger { background-color: #ff3b30; font-size: 14px; padding: 8px 12px; width: auto; }
+
+        .log-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            margin-bottom: 10px;
+        }
+
+        .log-container {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            border-radius: 6px;
+            padding: 12px;
+            max-height: 350px;
+            overflow-y: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 13px;
+        }
+
+        .log-entry {
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid #333;
+            word-break: break-all;
+            white-space: pre-wrap;
+        }
+        .log-entry:last-child { border-bottom: none; margin-bottom: 0; }
+
+        .log-time { color: #888; font-size: 11px; margin-right: 6px; }
+        .log-dir-out { color: #4fc3f7; font-weight: bold; }
+        .log-dir-in { color: #81c784; font-weight: bold; }
+        .log-dir-err { color: #e57373; font-weight: bold; }
+        .log-dir-sys { color: #ffd54f; font-weight: bold; }
+        .log-payload { margin-top: 4px; color: #fff; }
+    </style>
+</head>
+<body>
+    <header>
+        <a href="../../index.html">← Back to Hub</a>
+        <h1>Native Bridge Tester</h1>
+    </header>
+
+    <main class="card">
+        <!-- Section 1: Interface Configuration & Status -->
+        <div class="section">
+            <h3>1. Bridge Configuration & Detection</h3>
+            <p style="font-size: 14px; color: #666;">
+                Configure the expected Android JavaScript interface object injected onto <code>window</code>.
+            </p>
+            <div class="row">
+                <div>
+                    <label for="interface-name">Interface Name (on window):</label>
+                    <input type="text" id="interface-name" value="youtubewebview" placeholder="e.g. youtubewebview">
+                </div>
+                <div>
+                    <label for="method-name">Method Name:</label>
+                    <input type="text" id="method-name" value="postMessage" placeholder="e.g. postMessage">
+                </div>
+            </div>
+
+            <div class="status-box">
+                <div class="status-item">
+                    <span>Target Interface (<code>window.<span class="target-name">youtubewebview</span></code>):</span>
+                    <span id="status-interface" class="badge badge-danger">Not Found</span>
+                </div>
+                <div class="status-item">
+                    <span>Target Method (<code>window.<span class="target-name">youtubewebview</span>.<span class="target-method">postMessage</span></code>):</span>
+                    <span id="status-method" class="badge badge-danger">Not Found</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 2: Outbound Message Sender -->
+        <div class="section">
+            <h3>2. Send Message to Native (JS ➔ Native)</h3>
+            
+            <label for="send-target">Bridge Mechanism:</label>
+            <select id="send-target">
+                <option value="custom">Configured Interface (window.<span class="target-name">youtubewebview</span>.<span class="target-method">postMessage</span>)</option>
+                <option value="window-postmessage">window.postMessage(data, '*')</option>
+                <option value="document-postmessage">document.postMessage(data, '*')</option>
+                <option value="react-native">window.ReactNativeWebView.postMessage(data)</option>
+            </select>
+
+            <label for="message-payload">Message Payload (String or JSON):</label>
+            <textarea id="message-payload" placeholder='Enter text or JSON, e.g. {"type": "ping", "data": "hello"}'></textarea>
+
+            <button id="btn-send" class="btn btn-primary">Send Message</button>
+        </div>
+
+        <!-- Section 3: Inbound Message Logger -->
+        <div class="section">
+            <div class="log-header">
+                <h3>3. Message Console Log</h3>
+                <div>
+                    <button id="btn-copy-log" class="btn btn-secondary">Copy Log</button>
+                    <button id="btn-clear-log" class="btn btn-danger">Clear Log</button>
+                </div>
+            </div>
+            
+            <div id="log-container" class="log-container">
+                <div class="log-entry">
+                    <span class="log-time">[Init]</span>
+                    <span class="log-dir-sys">[SYSTEM]</span>
+                    Listening for incoming messages via window/document 'message' events & window callbacks.
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // DOM Elements
+        const interfaceInput = document.getElementById('interface-name');
+        const methodInput = document.getElementById('method-name');
+        const statusInterface = document.getElementById('status-interface');
+        const statusMethod = document.getElementById('status-method');
+        const sendTargetSelect = document.getElementById('send-target');
+        const messagePayload = document.getElementById('message-payload');
+        const btnSend = document.getElementById('btn-send');
+        const logContainer = document.getElementById('log-container');
+        const btnClearLog = document.getElementById('btn-clear-log');
+        const btnCopyLog = document.getElementById('btn-copy-log');
+
+        const targetNameSpans = document.querySelectorAll('.target-name');
+        const targetMethodSpans = document.querySelectorAll('.target-method');
+
+        // Helper: Format Time
+        function getTimeString() {
+            const d = new Date();
+            return d.toTimeString().split(' ')[0] + '.' + String(d.getMilliseconds()).padStart(3, '0');
+        }
+
+        // Helper: Add Log Entry
+        function addLog(direction, typeLabel, channel, data) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'log-time';
+            timeSpan.textContent = `[${getTimeString()}]`;
+
+            const dirSpan = document.createElement('span');
+            if (direction === 'OUT') dirSpan.className = 'log-dir-out';
+            else if (direction === 'IN') dirSpan.className = 'log-dir-in';
+            else if (direction === 'ERR') dirSpan.className = 'log-dir-err';
+            else dirSpan.className = 'log-dir-sys';
+
+            dirSpan.textContent = `[${typeLabel}] (${channel}): `;
+
+            let contentStr = '';
+            if (typeof data === 'object' && data !== null) {
+                try {
+                    contentStr = JSON.stringify(data, null, 2);
+                } catch(e) {
+                    contentStr = String(data);
+                }
+            } else {
+                contentStr = String(data);
+            }
+
+            const payloadDiv = document.createElement('div');
+            payloadDiv.className = 'log-payload';
+            payloadDiv.textContent = contentStr;
+
+            entry.appendChild(timeSpan);
+            entry.appendChild(dirSpan);
+            entry.appendChild(payloadDiv);
+
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        // Update Interface Labels & Detection Status
+        function updateDetection() {
+            const ifName = interfaceInput.value.trim() || 'youtubewebview';
+            const mName = methodInput.value.trim() || 'postMessage';
+
+            // Update display text across document
+            targetNameSpans.forEach(el => el.textContent = ifName);
+            targetMethodSpans.forEach(el => el.textContent = mName);
+
+            // Check if window[ifName] exists
+            const hasInterface = (ifName in window) && (window[ifName] !== null && window[ifName] !== undefined);
+            if (hasInterface) {
+                statusInterface.textContent = 'Detected';
+                statusInterface.className = 'badge badge-success';
+            } else {
+                statusInterface.textContent = 'Not Found';
+                statusInterface.className = 'badge badge-danger';
+            }
+
+            // Check if window[ifName][mName] exists
+            const hasMethod = hasInterface && (typeof window[ifName][mName] === 'function');
+            if (hasMethod) {
+                statusMethod.textContent = 'Detected (Function)';
+                statusMethod.className = 'badge badge-success';
+            } else if (hasInterface) {
+                statusMethod.textContent = 'Not Found (Property exists, but method is missing)';
+                statusMethod.className = 'badge badge-warning';
+            } else {
+                statusMethod.textContent = 'Not Found';
+                statusMethod.className = 'badge badge-danger';
+            }
+        }
+
+        // Listen for input changes
+        interfaceInput.addEventListener('input', updateDetection);
+        methodInput.addEventListener('input', updateDetection);
+
+        // Polling loop for late Android interface injections
+        setInterval(updateDetection, 1000);
+        updateDetection();
+
+        // Outbound Message Handler
+        btnSend.addEventListener('click', () => {
+            const ifName = interfaceInput.value.trim() || 'youtubewebview';
+            const mName = methodInput.value.trim() || 'postMessage';
+            const rawPayload = messagePayload.value;
+            const targetMode = sendTargetSelect.value;
+
+            let payload = rawPayload;
+
+            addLog('OUT', 'JS ➔ NATIVE', targetMode === 'custom' ? `window.${ifName}.${mName}` : targetMode, payload);
+
+            try {
+                if (targetMode === 'custom') {
+                    if (window[ifName] && typeof window[ifName][mName] === 'function') {
+                        window[ifName][mName](payload);
+                    } else if (window[ifName] && typeof window[ifName] === 'function' && mName === '') {
+                        window[ifName](payload);
+                    } else {
+                        throw new Error(`window.${ifName}.${mName} is not a valid function on window object.`);
+                    }
+                } else if (targetMode === 'window-postmessage') {
+                    window.postMessage(payload, '*');
+                } else if (targetMode === 'document-postmessage') {
+                    document.postMessage(payload, '*');
+                } else if (targetMode === 'react-native') {
+                    if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === 'function') {
+                        window.ReactNativeWebView.postMessage(payload);
+                    } else {
+                        throw new Error('window.ReactNativeWebView.postMessage is not available.');
+                    }
+                }
+            } catch (err) {
+                addLog('ERR', 'SEND ERROR', targetMode, err.message);
+            }
+        });
+
+        // Inbound Event Listeners (Native ➔ JS)
+        function handleInboundMessage(eventSource, data, origin) {
+            const originInfo = origin ? ` origin: ${origin}` : '';
+            addLog('IN', 'NATIVE ➔ JS', `${eventSource}${originInfo}`, data);
+        }
+
+        window.addEventListener('message', (event) => {
+            handleInboundMessage('window.onmessage', event.data, event.origin);
+        });
+
+        document.addEventListener('message', (event) => {
+            handleInboundMessage('document.onmessage', event.data, event.origin);
+        });
+
+        // Global Callback setup for direct Android evaluateJavascript support
+        window.onNativeMessage = function(data) {
+            handleInboundMessage('window.onNativeMessage', data);
+        };
+        window.receiveFromNative = function(data) {
+            handleInboundMessage('window.receiveFromNative', data);
+        };
+
+        // Clear & Copy Log logic
+        btnClearLog.addEventListener('click', () => {
+            logContainer.innerHTML = '';
+            addLog('SYS', 'SYSTEM', 'Log Cleared', 'Ready for new events.');
+        });
+
+        btnCopyLog.addEventListener('click', () => {
+            const text = logContainer.innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Log copied to clipboard!');
+            }).catch(err => {
+                alert('Failed to copy log: ' + err);
+            });
+        });
+    </script>
+</body>
+</html>
