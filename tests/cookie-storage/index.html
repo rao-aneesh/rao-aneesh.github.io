@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cookie & Storage Cache Size Tester</title>
+    <title>WebView Cache & Storage Limit Tester</title>
     <script src="../../scripts/theme.js"></script>
     <link rel="stylesheet" href="../../style.css">
     <style>
@@ -123,29 +123,30 @@
     <header>
         <div>
             <a href="../../index.html">← Back to Hub</a>
-            <h1>Cookie Cache Storage Size Tester</h1>
+            <h1>WebView Cache & Storage Tester</h1>
         </div>
         <button id="theme-toggle" class="theme-toggle-btn">☀️ Light Mode</button>
     </header>
 
     <main class="card">
-        <!-- Section 1: Controls -->
+        <!-- Section 1: Generator Controls -->
         <div class="section">
-            <h3>1. Cookie Storage Generator</h3>
+            <h3>1. Fast Storage & Cache Generator</h3>
             <p style="font-size: 14px; color: var(--text-muted);">
-                Generates and stores chunked cookies in the WebView up to your target size limit to test cache eviction and capacity thresholds.
+                Fill WebView cache/storage up to $X$ MB using high-speed asset Blobs (Cache API / IndexedDB) to test cache eviction policies once set limits are reached.
             </p>
 
             <div class="row">
                 <div style="flex: 2;">
                     <label for="size-val">Target Storage Size:</label>
-                    <input type="number" id="size-val" value="500" min="1" step="1" placeholder="e.g. 500">
+                    <input type="number" id="size-val" value="50" min="1" step="1" placeholder="e.g. 50">
                 </div>
                 <div style="flex: 1;">
                     <label for="size-unit">Unit:</label>
                     <select id="size-unit">
-                        <option value="KB" selected>kB (Kilobytes)</option>
-                        <option value="MB">mB (Megabytes)</option>
+                        <option value="MB" selected>mB (Megabytes)</option>
+                        <option value="KB">kB (Kilobytes)</option>
+                        <option value="GB">GB (Gigabytes)</option>
                         <option value="B">Bytes</option>
                     </select>
                 </div>
@@ -153,35 +154,61 @@
 
             <div class="row">
                 <div>
-                    <label for="chunk-size">Cookie Chunk Size (Bytes per cookie, max ~3800):</label>
-                    <input type="number" id="chunk-size" value="3800" max="3800" min="100">
+                    <label for="storage-type">Storage Mechanism:</label>
+                    <select id="storage-type">
+                        <option value="cache-api" selected>Cache API / Asset Blobs (Fastest - HTTP Cache Simulation)</option>
+                        <option value="indexeddb">IndexedDB Binary Blobs (Fast Database Storage)</option>
+                        <option value="localstorage">Web Storage / localStorage (String Chunks)</option>
+                        <option value="cookies">Cookies (Slow - Chunked HTTP Cookies)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="chunk-size-mb">Allocation Chunk Size:</label>
+                    <select id="chunk-size-mb">
+                        <option value="5" selected>5 MB per chunk</option>
+                        <option value="1">1 MB per chunk</option>
+                        <option value="10">10 MB per chunk</option>
+                        <option value="25">25 MB per chunk</option>
+                    </select>
                 </div>
             </div>
 
-            <button id="btn-fill" class="btn btn-primary">Fill Cookie Storage to Target Size</button>
+            <button id="btn-fill" class="btn btn-primary">Fill Storage to Target Limit</button>
         </div>
 
-        <!-- Section 2: Storage Inspector & Usage Stats -->
+        <!-- Section 2: Storage Inspector -->
         <div class="section">
             <div style="display: flex; justify-content: space-between; align-items: center;">
-                <h3>2. Current Cookie Storage Inspector</h3>
+                <h3>2. Real-time Storage Usage Inspector</h3>
                 <div>
-                    <button id="btn-refresh" class="btn btn-secondary">Refresh</button>
-                    <button id="btn-clear" class="btn btn-danger">Clear Test Cookies</button>
+                    <button id="btn-refresh" class="btn btn-secondary">Refresh Stats</button>
+                    <button id="btn-clear" class="btn btn-danger">Purge All Storage & Cache</button>
                 </div>
             </div>
 
             <div class="stats-box">
                 <div class="stat-item">
-                    <span>Total Cookies Count:</span>
-                    <strong id="stat-count">0</strong>
+                    <span>Cache API Asset Storage:</span>
+                    <strong id="stat-cache">0 MB</strong>
                 </div>
                 <div class="stat-item">
-                    <span>Total Cookie Size:</span>
-                    <strong id="stat-size">0 Bytes (0 KB)</strong>
+                    <span>IndexedDB Storage:</span>
+                    <strong id="stat-idb">0 MB</strong>
                 </div>
                 <div class="stat-item">
-                    <span>Target Progress:</span>
+                    <span>localStorage:</span>
+                    <strong id="stat-local">0 KB</strong>
+                </div>
+                <div class="stat-item">
+                    <span>Cookies:</span>
+                    <strong id="stat-cookie">0 KB</strong>
+                </div>
+                <div class="stat-item">
+                    <span>Total Storage Usage:</span>
+                    <strong id="stat-total">0 MB</strong>
+                </div>
+                <div class="stat-item">
+                    <span>Target Capacity Progress:</span>
                     <strong id="stat-progress">0%</strong>
                 </div>
                 <div class="progress-bar-container">
@@ -190,7 +217,7 @@
             </div>
         </div>
 
-        <!-- Section 3: Event Log -->
+        <!-- Section 3: Log Console -->
         <div class="section">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
                 <h3>3. Event & Eviction Console Log</h3>
@@ -199,21 +226,30 @@
             
             <div id="log-container" class="log-container">
                 <div class="log-entry">
-                    <span class="log-time">[Init]</span> Ready to test cookie storage limits.
+                    <span class="log-time">[Init]</span> Storage tester loaded. Ready to test WebView cache limits.
                 </div>
             </div>
         </div>
     </main>
 
     <script>
+        const CACHE_NAME = 'webview-cache-test-v1';
+        const IDB_NAME = 'webview-idb-test';
+        const IDB_STORE = 'assets';
+
+        // DOM Elements
         const sizeValInput = document.getElementById('size-val');
         const sizeUnitSelect = document.getElementById('size-unit');
-        const chunkSizeInput = document.getElementById('chunk-size');
+        const storageTypeSelect = document.getElementById('storage-type');
+        const chunkSizeMbSelect = document.getElementById('chunk-size-mb');
         const btnFill = document.getElementById('btn-fill');
         const btnRefresh = document.getElementById('btn-refresh');
         const btnClear = document.getElementById('btn-clear');
-        const statCount = document.getElementById('stat-count');
-        const statSize = document.getElementById('stat-size');
+        const statCache = document.getElementById('stat-cache');
+        const statIdb = document.getElementById('stat-idb');
+        const statLocal = document.getElementById('stat-local');
+        const statCookie = document.getElementById('stat-cookie');
+        const statTotal = document.getElementById('stat-total');
         const statProgress = document.getElementById('stat-progress');
         const progressFill = document.getElementById('progress-fill');
         const logContainer = document.getElementById('log-container');
@@ -245,46 +281,215 @@
             logContainer.scrollTop = logContainer.scrollHeight;
         }
 
-        // Calculate Target Bytes
         function getTargetBytes() {
             const val = parseFloat(sizeValInput.value) || 0;
             const unit = sizeUnitSelect.value;
+            if (unit === 'GB') return val * 1024 * 1024 * 1024;
             if (unit === 'MB') return val * 1024 * 1024;
             if (unit === 'KB') return val * 1024;
             return val;
         }
 
-        // Calculate current cookie storage size
-        function getCookieInfo() {
-            const rawCookies = document.cookie;
-            if (!rawCookies) return { count: 0, totalBytes: 0 };
-            
-            const cookies = rawCookies.split(';');
-            let totalBytes = 0;
-            let count = 0;
-
-            cookies.forEach(c => {
-                const trimmed = c.trim();
-                if (trimmed.length > 0) {
-                    count++;
-                    totalBytes += new Blob([trimmed]).size;
-                }
-            });
-
-            return { count, totalBytes };
+        // Generate synthetic Blob of N Megabytes
+        function createDummyBlob(mbSize) {
+            const bytes = Math.floor(mbSize * 1024 * 1024);
+            const buffer = new Uint8Array(bytes);
+            // Fill with repeating pattern
+            for (let i = 0; i < bytes; i += 4096) {
+                buffer[i] = 65; // 'A'
+            }
+            return new Blob([buffer], { type: 'application/octet-stream' });
         }
 
-        function updateStats() {
-            const info = getCookieInfo();
+        // Cache API Storage Measure & Write
+        async function getCacheStorageBytes() {
+            if (!('caches' in window)) return 0;
+            try {
+                const cache = await caches.open(CACHE_NAME);
+                const keys = await cache.keys();
+                let total = 0;
+                for (const req of keys) {
+                    const res = await cache.match(req);
+                    if (res) {
+                        const blob = await res.blob();
+                        total += blob.size;
+                    }
+                }
+                return total;
+            } catch(e) {
+                return 0;
+            }
+        }
+
+        async function writeCacheStorage(bytesNeeded, chunkMb) {
+            if (!('caches' in window)) throw new Error('Cache API not supported in this WebView environment.');
+            const cache = await caches.open(CACHE_NAME);
+            let written = 0;
+            let chunkIndex = (await cache.keys()).length;
+
+            while (written < bytesNeeded) {
+                const stepMb = Math.min(chunkMb, (bytesNeeded - written) / (1024 * 1024));
+                if (stepMb <= 0) break;
+
+                const blob = createDummyBlob(stepMb);
+                const url = `/fake-asset-chunk-${chunkIndex}.bin`;
+                const response = new Response(blob, {
+                    headers: {
+                        'Content-Type': 'application/octet-stream',
+                        'Content-Length': blob.size.toString(),
+                        'Cache-Control': 'public, max-age=31536000'
+                    }
+                });
+
+                await cache.put(url, response);
+                written += blob.size;
+                chunkIndex++;
+
+                addLog(`[Cache API] Wrote ${(blob.size / (1024 * 1024)).toFixed(2)} MB asset chunk. Total written this run: ${(written / (1024 * 1024)).toFixed(2)} MB.`, 'success');
+                await updateStats();
+                await new Promise(r => setTimeout(r, 20));
+            }
+        }
+
+        // IndexedDB Measurement & Write
+        function openIDB() {
+            return new Promise((resolve, reject) => {
+                const req = indexedDB.open(IDB_NAME, 1);
+                req.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains(IDB_STORE)) {
+                        db.createObjectStore(IDB_STORE);
+                    }
+                };
+                req.onsuccess = (e) => resolve(e.target.result);
+                req.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function getIDBBytes() {
+            try {
+                const db = await openIDB();
+                return new Promise((resolve) => {
+                    const tx = db.transaction(IDB_STORE, 'readonly');
+                    const store = tx.objectStore(IDB_STORE);
+                    const req = store.getAll();
+                    req.onsuccess = () => {
+                        let total = 0;
+                        for (const val of req.result) {
+                            if (val && val.size) total += val.size;
+                        }
+                        resolve(total);
+                    };
+                    req.onerror = () => resolve(0);
+                });
+            } catch(e) {
+                return 0;
+            }
+        }
+
+        async function writeIDBStorage(bytesNeeded, chunkMb) {
+            const db = await openIDB();
+            let written = 0;
+            let index = Date.now();
+
+            while (written < bytesNeeded) {
+                const stepMb = Math.min(chunkMb, (bytesNeeded - written) / (1024 * 1024));
+                if (stepMb <= 0) break;
+
+                const blob = createDummyBlob(stepMb);
+                await new Promise((resolve, reject) => {
+                    const tx = db.transaction(IDB_STORE, 'readwrite');
+                    const store = tx.objectStore(IDB_STORE);
+                    const req = store.put(blob, `chunk_${index++}`);
+                    req.onsuccess = resolve;
+                    req.onerror = reject;
+                });
+
+                written += blob.size;
+                addLog(`[IndexedDB] Stored ${(blob.size / (1024 * 1024)).toFixed(2)} MB Blob. Total written: ${(written / (1024 * 1024)).toFixed(2)} MB.`, 'success');
+                await updateStats();
+                await new Promise(r => setTimeout(r, 20));
+            }
+        }
+
+        // localStorage Measurement & Write
+        function getLocalStorageBytes() {
+            let total = 0;
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                const v = localStorage.getItem(k);
+                total += (k.length + v.length) * 2; // UTF-16
+            }
+            return total;
+        }
+
+        function writeLocalStorage(bytesNeeded) {
+            let written = 0;
+            let idx = 0;
+            const chunkSize = 500 * 1024; // 500 KB string chunks
+
+            while (written < bytesNeeded) {
+                const strLen = Math.min(chunkSize, Math.floor((bytesNeeded - written) / 2));
+                if (strLen <= 0) break;
+
+                const key = `ls_chunk_${idx++}`;
+                const val = 'A'.repeat(strLen);
+                try {
+                    localStorage.setItem(key, val);
+                    written += (key.length + val.length) * 2;
+                    addLog(`[localStorage] Wrote ${(written / 1024).toFixed(1)} KB string data.`, 'success');
+                } catch(e) {
+                    addLog(`[localStorage] Reached quota limit: ${e.message}`, 'error');
+                    break;
+                }
+            }
+        }
+
+        // Cookie Measurement & Write
+        function getCookieBytes() {
+            const raw = document.cookie;
+            if (!raw) return 0;
+            return new Blob([raw]).size;
+        }
+
+        function writeCookies(bytesNeeded) {
+            let written = 0;
+            let idx = Date.now();
+            const chunkSize = 3800; // max safe cookie chunk
+
+            while (written < bytesNeeded) {
+                const len = Math.min(chunkSize - 30, bytesNeeded - written);
+                if (len <= 0) break;
+
+                const name = `ck_${idx++}`;
+                const val = 'X'.repeat(len);
+                const str = `${name}=${val}; path=/; max-age=86400`;
+
+                document.cookie = str;
+                written += new Blob([str]).size;
+            }
+            addLog(`[Cookies] Appended cookie chunks (~${(written/1024).toFixed(1)} KB).`, 'success');
+        }
+
+        // Measure all storage types
+        async function updateStats() {
+            const cacheBytes = await getCacheStorageBytes();
+            const idbBytes = await getIDBBytes();
+            const localBytes = getLocalStorageBytes();
+            const cookieBytes = getCookieBytes();
+
+            const totalBytes = cacheBytes + idbBytes + localBytes + cookieBytes;
             const targetBytes = getTargetBytes();
 
-            statCount.textContent = info.count.toLocaleString();
+            statCache.textContent = `${(cacheBytes / (1024 * 1024)).toFixed(2)} MB`;
+            statIdb.textContent = `${(idbBytes / (1024 * 1024)).toFixed(2)} MB`;
+            statLocal.textContent = `${(localBytes / 1024).toFixed(1)} KB`;
+            statCookie.textContent = `${(cookieBytes / 1024).toFixed(1)} KB`;
             
-            const kb = (info.totalBytes / 1024).toFixed(2);
-            const mb = (info.totalBytes / (1024 * 1024)).toFixed(2);
-            statSize.textContent = `${info.totalBytes.toLocaleString()} Bytes (${kb} KB / ${mb} MB)`;
+            const totalMb = (totalBytes / (1024 * 1024)).toFixed(2);
+            statTotal.textContent = `${totalMb} MB (${totalBytes.toLocaleString()} Bytes)`;
 
-            let pct = targetBytes > 0 ? ((info.totalBytes / targetBytes) * 100).toFixed(1) : 0;
+            let pct = targetBytes > 0 ? ((totalBytes / targetBytes) * 100).toFixed(1) : 0;
             if (pct > 100) pct = 100;
 
             statProgress.textContent = `${pct}%`;
@@ -299,86 +504,88 @@
             }
         }
 
-        // Fill Cookie Storage
+        // Fill Action
         btnFill.addEventListener('click', async () => {
             const targetBytes = getTargetBytes();
-            const chunkSize = Math.min(parseInt(chunkSizeInput.value) || 3800, 3800);
+            const currentCache = await getCacheStorageBytes();
+            const currentIdb = await getIDBBytes();
+            const currentLocal = getLocalStorageBytes();
+            const currentCookie = getCookieBytes();
 
-            let currentInfo = getCookieInfo();
-            let neededBytes = targetBytes - currentInfo.totalBytes;
+            const currentTotal = currentCache + currentIdb + currentLocal + currentCookie;
+            const neededBytes = targetBytes - currentTotal;
 
             if (neededBytes <= 0) {
-                addLog(`Current cookie storage (${currentInfo.totalBytes} B) already meets or exceeds target (${targetBytes} B).`, 'warn');
-                updateStats();
+                addLog(`Current storage usage (${(currentTotal / (1024*1024)).toFixed(2)} MB) already meets or exceeds target (${(targetBytes / (1024*1024)).toFixed(2)} MB).`, 'warn');
+                await updateStats();
                 return;
             }
 
-            addLog(`Starting cookie fill... Target: ${(targetBytes/1024).toFixed(2)} KB (${targetBytes} Bytes) in ${chunkSize} Byte chunks.`, 'info');
+            const mech = storageTypeSelect.value;
+            const chunkMb = parseFloat(chunkSizeMbSelect.value) || 5;
+
             btnFill.disabled = true;
+            addLog(`Starting rapid allocation (${mech}). Target: ${(targetBytes / (1024*1024)).toFixed(2)} MB...`, 'info');
 
-            let index = currentInfo.count;
-            let bytesAdded = 0;
+            const startTime = performance.now();
 
-            while (neededBytes > 0) {
-                const payloadLength = Math.min(chunkSize - 20, neededBytes);
-                if (payloadLength <= 0) break;
-
-                const cookieName = `test_cache_${index}`;
-                const cookieVal = 'X'.repeat(payloadLength);
-                const cookieStr = `${cookieName}=${cookieVal}; path=/; max-age=86400; SameSite=Lax`;
-
-                document.cookie = cookieStr;
-
-                // Check if cookie was actually accepted by WebView
-                const checkInfo = getCookieInfo();
-                if (checkInfo.count <= index) {
-                    addLog(`WebView rejected or truncated cookie #${index}! Limit reached or cookie size rejected.`, 'error');
-                    break;
+            try {
+                if (mech === 'cache-api') {
+                    await writeCacheStorage(neededBytes, chunkMb);
+                } else if (mech === 'indexeddb') {
+                    await writeIDBStorage(neededBytes, chunkMb);
+                } else if (mech === 'localstorage') {
+                    writeLocalStorage(neededBytes);
+                } else if (mech === 'cookies') {
+                    writeCookies(neededBytes);
                 }
 
-                bytesAdded += new Blob([cookieStr]).size;
-                neededBytes = targetBytes - checkInfo.totalBytes;
-                index++;
+                const duration = ((performance.now() - startTime) / 1000).toFixed(2);
+                addLog(`Fill completed in ${duration} seconds!`, 'success');
+            } catch(err) {
+                addLog(`Storage fill error or quota exceeded: ${err.message}`, 'error');
+            } finally {
+                btnFill.disabled = false;
+                await updateStats();
+            }
+        });
 
-                if (index % 10 === 0 || neededBytes <= 0) {
-                    updateStats();
-                    addLog(`Wrote ${index} cookies (~${(checkInfo.totalBytes/1024).toFixed(1)} KB stored)...`, 'success');
-                    await new Promise(r => setTimeout(r, 15));
+        // Purge All Storage
+        btnClear.addEventListener('click', async () => {
+            addLog('Purging all Cache API, IndexedDB, localStorage, and Cookies...', 'warn');
+
+            // 1. Clear Cache API
+            if ('caches' in window) {
+                const keys = await caches.keys();
+                for (const k of keys) {
+                    await caches.delete(k);
                 }
             }
 
-            updateStats();
-            const finalInfo = getCookieInfo();
-            addLog(`Finished fill operation! Total stored: ${finalInfo.count} cookies (${(finalInfo.totalBytes/1024).toFixed(2)} KB).`, 'success');
-            btnFill.disabled = false;
-        });
+            // 2. Clear IndexedDB
+            try {
+                indexedDB.deleteDatabase(IDB_NAME);
+            } catch(e) {}
 
-        // Clear Test Cookies
-        btnClear.addEventListener('click', () => {
+            // 3. Clear localStorage
+            localStorage.clear();
+
+            // 4. Clear Cookies
             const raw = document.cookie;
-            if (!raw) {
-                addLog('No cookies found to clear.', 'info');
-                updateStats();
-                return;
+            if (raw) {
+                raw.split(';').forEach(c => {
+                    const name = c.split('=')[0].trim();
+                    document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
+                });
             }
 
-            const cookies = raw.split(';');
-            let cleared = 0;
-
-            cookies.forEach(c => {
-                const parts = c.split('=');
-                const name = parts[0].trim();
-                document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
-                cleared++;
-            });
-
-            addLog(`Cleared ${cleared} cookies.`, 'warn');
-            updateStats();
+            addLog('All storage and cache purged successfully.', 'success');
+            await updateStats();
         });
 
-        btnRefresh.addEventListener('click', () => {
-            updateStats();
-            addLog('Refreshed cookie stats.', 'info');
+        btnRefresh.addEventListener('click', async () => {
+            await updateStats();
+            addLog('Refreshed storage statistics.', 'info');
         });
 
         btnClearLog.addEventListener('click', () => {
@@ -389,7 +596,7 @@
         sizeValInput.addEventListener('input', updateStats);
         sizeUnitSelect.addEventListener('change', updateStats);
 
-        // Initial update
+        // Initial Stats Update
         updateStats();
     </script>
 </body>
