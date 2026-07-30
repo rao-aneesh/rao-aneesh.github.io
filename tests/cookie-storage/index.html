@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cookie & Storage Cache Size Tester</title>
+    <script src="../../scripts/theme.js"></script>
+    <link rel="stylesheet" href="../../style.css">
+    <style>
+        .section {
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .section:last-child { border: none; }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-top: 12px;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+
+        .row {
+            display: flex;
+            gap: 12px;
+        }
+        .row > div {
+            flex: 1;
+        }
+
+        input[type="number"], input[type="text"], select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 12px;
+            box-sizing: border-box;
+            border: 1px solid var(--input-border);
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+            margin-top: 8px;
+            transition: background 0.2s ease;
+        }
+        .btn-primary { background-color: var(--primary-color); }
+        .btn-primary:active { background-color: var(--primary-hover); }
+        .btn-danger { background-color: #ff3b30; font-size: 14px; padding: 10px 14px; width: auto; }
+        .btn-secondary { background-color: #6c757d; font-size: 14px; padding: 10px 14px; width: auto; }
+
+        .stats-box {
+            background: var(--secondary-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 15px;
+            margin-top: 12px;
+            font-size: 14px;
+        }
+
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .stat-item:last-child { border-bottom: none; }
+
+        .progress-bar-container {
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 10px;
+            height: 18px;
+            width: 100%;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-bar-fill {
+            background: #34c759;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease, background 0.3s ease;
+        }
+
+        .log-container {
+            background: var(--log-bg);
+            color: #d4d4d4;
+            border-radius: 6px;
+            padding: 12px;
+            max-height: 280px;
+            overflow-y: auto;
+            font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
+            font-size: 13px;
+            border: 1px solid var(--border-color);
+        }
+
+        .log-entry {
+            margin-bottom: 6px;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--border-color);
+            word-break: break-all;
+        }
+        .log-entry:last-child { border-bottom: none; }
+        .log-time { color: #888; font-size: 11px; margin-right: 6px; }
+        .log-success { color: #81c784; }
+        .log-warn { color: #ffd54f; }
+        .log-error { color: #e57373; }
+    </style>
+</head>
+<body>
+    <header>
+        <div>
+            <a href="../../index.html">← Back to Hub</a>
+            <h1>Cookie Cache Storage Size Tester</h1>
+        </div>
+        <button id="theme-toggle" class="theme-toggle-btn">☀️ Light Mode</button>
+    </header>
+
+    <main class="card">
+        <!-- Section 1: Controls -->
+        <div class="section">
+            <h3>1. Cookie Storage Generator</h3>
+            <p style="font-size: 14px; color: var(--text-muted);">
+                Generates and stores chunked cookies in the WebView up to your target size limit to test cache eviction and capacity thresholds.
+            </p>
+
+            <div class="row">
+                <div style="flex: 2;">
+                    <label for="size-val">Target Storage Size:</label>
+                    <input type="number" id="size-val" value="500" min="1" step="1" placeholder="e.g. 500">
+                </div>
+                <div style="flex: 1;">
+                    <label for="size-unit">Unit:</label>
+                    <select id="size-unit">
+                        <option value="KB" selected>kB (Kilobytes)</option>
+                        <option value="MB">mB (Megabytes)</option>
+                        <option value="B">Bytes</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="row">
+                <div>
+                    <label for="chunk-size">Cookie Chunk Size (Bytes per cookie, max ~3800):</label>
+                    <input type="number" id="chunk-size" value="3800" max="3800" min="100">
+                </div>
+            </div>
+
+            <button id="btn-fill" class="btn btn-primary">Fill Cookie Storage to Target Size</button>
+        </div>
+
+        <!-- Section 2: Storage Inspector & Usage Stats -->
+        <div class="section">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h3>2. Current Cookie Storage Inspector</h3>
+                <div>
+                    <button id="btn-refresh" class="btn btn-secondary">Refresh</button>
+                    <button id="btn-clear" class="btn btn-danger">Clear Test Cookies</button>
+                </div>
+            </div>
+
+            <div class="stats-box">
+                <div class="stat-item">
+                    <span>Total Cookies Count:</span>
+                    <strong id="stat-count">0</strong>
+                </div>
+                <div class="stat-item">
+                    <span>Total Cookie Size:</span>
+                    <strong id="stat-size">0 Bytes (0 KB)</strong>
+                </div>
+                <div class="stat-item">
+                    <span>Target Progress:</span>
+                    <strong id="stat-progress">0%</strong>
+                </div>
+                <div class="progress-bar-container">
+                    <div id="progress-fill" class="progress-bar-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Section 3: Event Log -->
+        <div class="section">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <h3>3. Event & Eviction Console Log</h3>
+                <button id="btn-clear-log" class="btn btn-secondary">Clear Log</button>
+            </div>
+            
+            <div id="log-container" class="log-container">
+                <div class="log-entry">
+                    <span class="log-time">[Init]</span> Ready to test cookie storage limits.
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const sizeValInput = document.getElementById('size-val');
+        const sizeUnitSelect = document.getElementById('size-unit');
+        const chunkSizeInput = document.getElementById('chunk-size');
+        const btnFill = document.getElementById('btn-fill');
+        const btnRefresh = document.getElementById('btn-refresh');
+        const btnClear = document.getElementById('btn-clear');
+        const statCount = document.getElementById('stat-count');
+        const statSize = document.getElementById('stat-size');
+        const statProgress = document.getElementById('stat-progress');
+        const progressFill = document.getElementById('progress-fill');
+        const logContainer = document.getElementById('log-container');
+        const btnClearLog = document.getElementById('btn-clear-log');
+
+        function getTimeString() {
+            const d = new Date();
+            return d.toTimeString().split(' ')[0] + '.' + String(d.getMilliseconds()).padStart(3, '0');
+        }
+
+        function addLog(msg, type = 'info') {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+
+            const timeSpan = document.createElement('span');
+            timeSpan.className = 'log-time';
+            timeSpan.textContent = `[${getTimeString()}]`;
+
+            const textSpan = document.createElement('span');
+            if (type === 'success') textSpan.className = 'log-success';
+            else if (type === 'warn') textSpan.className = 'log-warn';
+            else if (type === 'error') textSpan.className = 'log-error';
+
+            textSpan.textContent = msg;
+
+            entry.appendChild(timeSpan);
+            entry.appendChild(textSpan);
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        // Calculate Target Bytes
+        function getTargetBytes() {
+            const val = parseFloat(sizeValInput.value) || 0;
+            const unit = sizeUnitSelect.value;
+            if (unit === 'MB') return val * 1024 * 1024;
+            if (unit === 'KB') return val * 1024;
+            return val;
+        }
+
+        // Calculate current cookie storage size
+        function getCookieInfo() {
+            const rawCookies = document.cookie;
+            if (!rawCookies) return { count: 0, totalBytes: 0 };
+            
+            const cookies = rawCookies.split(';');
+            let totalBytes = 0;
+            let count = 0;
+
+            cookies.forEach(c => {
+                const trimmed = c.trim();
+                if (trimmed.length > 0) {
+                    count++;
+                    totalBytes += new Blob([trimmed]).size;
+                }
+            });
+
+            return { count, totalBytes };
+        }
+
+        function updateStats() {
+            const info = getCookieInfo();
+            const targetBytes = getTargetBytes();
+
+            statCount.textContent = info.count.toLocaleString();
+            
+            const kb = (info.totalBytes / 1024).toFixed(2);
+            const mb = (info.totalBytes / (1024 * 1024)).toFixed(2);
+            statSize.textContent = `${info.totalBytes.toLocaleString()} Bytes (${kb} KB / ${mb} MB)`;
+
+            let pct = targetBytes > 0 ? ((info.totalBytes / targetBytes) * 100).toFixed(1) : 0;
+            if (pct > 100) pct = 100;
+
+            statProgress.textContent = `${pct}%`;
+            progressFill.style.width = `${pct}%`;
+
+            if (pct >= 100) {
+                progressFill.style.background = '#ff3b30';
+            } else if (pct >= 75) {
+                progressFill.style.background = '#ff9500';
+            } else {
+                progressFill.style.background = '#34c759';
+            }
+        }
+
+        // Fill Cookie Storage
+        btnFill.addEventListener('click', async () => {
+            const targetBytes = getTargetBytes();
+            const chunkSize = Math.min(parseInt(chunkSizeInput.value) || 3800, 3800);
+
+            let currentInfo = getCookieInfo();
+            let neededBytes = targetBytes - currentInfo.totalBytes;
+
+            if (neededBytes <= 0) {
+                addLog(`Current cookie storage (${currentInfo.totalBytes} B) already meets or exceeds target (${targetBytes} B).`, 'warn');
+                updateStats();
+                return;
+            }
+
+            addLog(`Starting cookie fill... Target: ${(targetBytes/1024).toFixed(2)} KB (${targetBytes} Bytes) in ${chunkSize} Byte chunks.`, 'info');
+            btnFill.disabled = true;
+
+            let index = currentInfo.count;
+            let bytesAdded = 0;
+
+            while (neededBytes > 0) {
+                const payloadLength = Math.min(chunkSize - 20, neededBytes);
+                if (payloadLength <= 0) break;
+
+                const cookieName = `test_cache_${index}`;
+                const cookieVal = 'X'.repeat(payloadLength);
+                const cookieStr = `${cookieName}=${cookieVal}; path=/; max-age=86400; SameSite=Lax`;
+
+                document.cookie = cookieStr;
+
+                // Check if cookie was actually accepted by WebView
+                const checkInfo = getCookieInfo();
+                if (checkInfo.count <= index) {
+                    addLog(`WebView rejected or truncated cookie #${index}! Limit reached or cookie size rejected.`, 'error');
+                    break;
+                }
+
+                bytesAdded += new Blob([cookieStr]).size;
+                neededBytes = targetBytes - checkInfo.totalBytes;
+                index++;
+
+                if (index % 10 === 0 || neededBytes <= 0) {
+                    updateStats();
+                    addLog(`Wrote ${index} cookies (~${(checkInfo.totalBytes/1024).toFixed(1)} KB stored)...`, 'success');
+                    await new Promise(r => setTimeout(r, 15));
+                }
+            }
+
+            updateStats();
+            const finalInfo = getCookieInfo();
+            addLog(`Finished fill operation! Total stored: ${finalInfo.count} cookies (${(finalInfo.totalBytes/1024).toFixed(2)} KB).`, 'success');
+            btnFill.disabled = false;
+        });
+
+        // Clear Test Cookies
+        btnClear.addEventListener('click', () => {
+            const raw = document.cookie;
+            if (!raw) {
+                addLog('No cookies found to clear.', 'info');
+                updateStats();
+                return;
+            }
+
+            const cookies = raw.split(';');
+            let cleared = 0;
+
+            cookies.forEach(c => {
+                const parts = c.split('=');
+                const name = parts[0].trim();
+                document.cookie = `${name}=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;`;
+                cleared++;
+            });
+
+            addLog(`Cleared ${cleared} cookies.`, 'warn');
+            updateStats();
+        });
+
+        btnRefresh.addEventListener('click', () => {
+            updateStats();
+            addLog('Refreshed cookie stats.', 'info');
+        });
+
+        btnClearLog.addEventListener('click', () => {
+            logContainer.innerHTML = '';
+            addLog('Log cleared.', 'info');
+        });
+
+        sizeValInput.addEventListener('input', updateStats);
+        sizeUnitSelect.addEventListener('change', updateStats);
+
+        // Initial update
+        updateStats();
+    </script>
+</body>
+</html>
