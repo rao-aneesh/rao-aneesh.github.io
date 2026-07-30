@@ -4,12 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dialog Box Test</title>
+    <script src="../../scripts/theme.js"></script>
     <link rel="stylesheet" href="../../style.css">
     <style>
         .section {
             margin-bottom: 25px;
             padding-bottom: 15px;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid var(--border-color);
         }
         .section:last-child { border: none; }
         input[type="text"] {
@@ -17,7 +18,9 @@
             padding: 10px;
             margin: 8px 0;
             box-sizing: border-box;
-            border: 1px solid #ccc;
+            border: 1px solid var(--input-border);
+            background-color: var(--input-bg);
+            color: var(--text-color);
             border-radius: 4px;
         }
         .btn {
@@ -34,19 +37,24 @@
         .btn-confirm { background-color: #ff9500; }
         .btn-prompt { background-color: #007aff; }
         .result-box {
-            background: #e5e5ea;
+            background: var(--secondary-bg);
+            color: var(--text-color);
             padding: 10px;
             border-radius: 4px;
             margin-top: 10px;
             font-family: monospace;
             font-size: 14px;
+            border: 1px solid var(--border-color);
         }
     </style>
 </head>
 <body>
     <header>
-        <a href="../../index.html">← Back to Hub</a>
-        <h1>JS Dialog Box Tester</h1>
+        <div>
+            <a href="../../index.html">← Back to Hub</a>
+            <h1>JS Dialog Box Tester</h1>
+        </div>
+        <button id="theme-toggle" class="theme-toggle-btn">☀️ Light Mode</button>
     </header>
 
     <main class="card">

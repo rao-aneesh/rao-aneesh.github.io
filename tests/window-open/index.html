@@ -5,6 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>New Window Test</title>
+    <script src="../../scripts/theme.js"></script>
     <link rel="stylesheet" href="../../style.css">
     <style>
         .input-group {
@@ -16,7 +17,9 @@
             padding: 10px;
             margin-bottom: 10px;
             box-sizing: border-box;
-            border: 1px solid #ccc;
+            border: 1px solid var(--input-border);
+            background-color: var(--input-bg);
+            color: var(--text-color);
             border-radius: 4px;
         }
 
@@ -35,8 +38,11 @@
 
 <body>
     <header>
-        <a href="../../index.html">← Back to Hub</a>
-        <h1>New Window (_blank) Test</h1>
+        <div>
+            <a href="../../index.html">← Back to Hub</a>
+            <h1>New Window (_blank) Test</h1>
+        </div>
+        <button id="theme-toggle" class="theme-toggle-btn">☀️ Light Mode</button>
     </header>
 
     <main class="card">

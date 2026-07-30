@@ -4,12 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Native Bridge Tester</title>
+    <script src="../../scripts/theme.js"></script>
     <link rel="stylesheet" href="../../style.css">
     <style>
         .section {
             margin-bottom: 25px;
             padding-bottom: 15px;
-            border-bottom: 1px solid #eee;
+            border-bottom: 1px solid var(--border-color);
         }
         .section:last-child { border: none; }
         
@@ -26,7 +27,9 @@
             padding: 10px;
             margin-bottom: 12px;
             box-sizing: border-box;
-            border: 1px solid #ccc;
+            border: 1px solid var(--input-border);
+            background-color: var(--input-bg);
+            color: var(--text-color);
             border-radius: 6px;
             font-family: inherit;
             font-size: 14px;
@@ -59,8 +62,8 @@
         .badge-warning { background-color: #ff9500; color: white; }
 
         .status-box {
-            background: #f8f9fa;
-            border: 1px solid #e9ecef;
+            background: var(--secondary-bg);
+            border: 1px solid var(--border-color);
             border-radius: 6px;
             padding: 12px;
             margin-top: 8px;
@@ -72,7 +75,7 @@
             justify-content: space-between;
             align-items: center;
             padding: 6px 0;
-            border-bottom: 1px solid #f0f0f0;
+            border-bottom: 1px solid var(--border-color);
         }
         .status-item:last-child { border-bottom: none; }
 
@@ -88,8 +91,8 @@
             margin-top: 8px;
             transition: background 0.2s ease;
         }
-        .btn-primary { background-color: #007aff; }
-        .btn-primary:active { background-color: #0056b3; }
+        .btn-primary { background-color: var(--primary-color); }
+        .btn-primary:active { background-color: var(--primary-hover); }
         .btn-secondary { background-color: #6c757d; font-size: 14px; padding: 8px 12px; width: auto; }
         .btn-danger { background-color: #ff3b30; font-size: 14px; padding: 8px 12px; width: auto; }
 
@@ -102,7 +105,7 @@
         }
 
         .log-container {
-            background: #1e1e1e;
+            background: var(--log-bg);
             color: #d4d4d4;
             border-radius: 6px;
             padding: 12px;
@@ -110,12 +113,13 @@
             overflow-y: auto;
             font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', Menlo, monospace;
             font-size: 13px;
+            border: 1px solid var(--border-color);
         }
 
         .log-entry {
             margin-bottom: 10px;
             padding-bottom: 8px;
-            border-bottom: 1px solid #333;
+            border-bottom: 1px solid var(--border-color);
             word-break: break-all;
             white-space: pre-wrap;
         }
@@ -131,15 +135,18 @@
 </head>
 <body>
     <header>
-        <a href="../../index.html">← Back to Hub</a>
-        <h1>Native Bridge Tester</h1>
+        <div>
+            <a href="../../index.html">← Back to Hub</a>
+            <h1>Native Bridge Tester</h1>
+        </div>
+        <button id="theme-toggle" class="theme-toggle-btn">☀️ Light Mode</button>
     </header>
 
     <main class="card">
         <!-- Section 1: Interface Configuration & Status -->
         <div class="section">
             <h3>1. Bridge Configuration & Detection</h3>
-            <p style="font-size: 14px; color: #666;">
+            <p style="font-size: 14px; color: var(--text-muted);">
                 Configure the expected Android JavaScript interface object injected onto <code>window</code>.
             </p>
             <div class="row">
