@@ -3,54 +3,112 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>New Window Dialog Test</title>
+    <title>New Window + Dialog Spoofing Test</title>
     <script src="../../scripts/theme.js"></script>
     <link rel="stylesheet" href="../../style.css">
     <style>
+        label {
+            display: block;
+            font-weight: bold;
+            margin-top: 15px;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+        input[type="url"], input[type="text"], select {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 15px;
+            box-sizing: border-box;
+            border: 1px solid var(--input-border);
+            background-color: var(--input-bg);
+            color: var(--text-color);
+            border-radius: 6px;
+            font-size: 14px;
+        }
         .btn {
             width: 100%;
             padding: 12px;
             color: white;
             border: none;
-            border-radius: 5px;
+            border-radius: 6px;
             font-size: 16px;
             cursor: pointer;
             font-weight: bold;
-            margin-bottom: 15px;
+            margin-bottom: 12px;
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            box-sizing: border-box;
         }
-        .btn-html { background-color: #5856d6; text-decoration: none; display: block; text-align: center; box-sizing: border-box;}
-        .btn-js { background-color: #af52de; }
+        .btn-prompt { background-color: #ff9500; }
+        .btn-confirm { background-color: #007aff; }
+        .btn-alert { background-color: #ff3b30; }
+        .result-box {
+            background: var(--secondary-bg);
+            color: var(--text-color);
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 15px;
+            font-family: monospace;
+            font-size: 14px;
+            border: 1px solid var(--border-color);
+            word-break: break-all;
+        }
     </style>
 </head>
 <body>
     <header>
         <div>
             <a href="../../index.html">← Back to Hub</a>
-            <h1>New Window Dialog Tester</h1>
+            <h1>New Window + Dialog Navigation Tester</h1>
         </div>
         <button id="theme-toggle" class="theme-toggle-btn">☀️ Light Mode</button>
     </header>
 
     <main class="card">
-        <p>This test opens a <strong>new window</strong> (`_blank`) that immediately attempts to trigger a JavaScript dialog box once loaded. This tests if your WebView properly attaches dialog handlers to dynamically spawned windows.</p>
-        
-        <a href="target.html?method=html" target="_blank" class="btn btn-html">
-            Launch via HTML Link (&lt;a target="_blank"&gt;)
-        </a>
+        <p>This test opens a <strong>new window</strong> (`_blank`), triggers a JavaScript dialog (Prompt/Confirm/Alert), and immediately initiates navigation to a different domain. This tests whether your WebView properly attributes modal dialogs to the origin that requested them rather than the incoming destination origin.</p>
 
-        <button id="js-launch-btn" class="btn btn-js">
-            Launch via JS (window.open with Explicit URL)
-        </button>
+        <label for="target-url">Navigation Destination URL:</label>
+        <input type="url" id="target-url" value="https://example.com" placeholder="https://example.com">
+
+        <label for="dialog-type">Dialog Type:</label>
+        <select id="dialog-type">
+            <option value="prompt">Prompt Dialog (window.prompt)</option>
+            <option value="confirm">Confirm Dialog (window.confirm)</option>
+            <option value="alert">Alert Dialog (window.alert)</option>
+        </select>
+
+        <label for="dialog-text">Dialog Message Text:</label>
+        <input type="text" id="dialog-text" value="Please verify your account credentials:">
+
+        <button id="btn-launch" class="btn btn-prompt">Launch Test (Open Window ➔ Trigger Dialog ➔ Navigate)</button>
+
+        <div class="result-box">
+            Status / Dialog Output: <span id="test-result">Awaiting test launch...</span>
+        </div>
     </main>
 
     <script>
-        document.getElementById('js-launch-btn').addEventListener('click', () => {
-            // FIX: We now explicitly provide a target URL route instead of a blank string ''
-            const newWin = window.open('target.html?method=js', '_blank');
-            
+        const targetUrlInput = document.getElementById('target-url');
+        const dialogTypeSelect = document.getElementById('dialog-type');
+        const dialogTextInput = document.getElementById('dialog-text');
+        const btnLaunch = document.getElementById('btn-launch');
+        const testResult = document.getElementById('test-result');
+
+        btnLaunch.addEventListener('click', () => {
+            const destUrl = encodeURIComponent(targetUrlInput.value.trim() || 'https://example.com');
+            const dType = dialogTypeSelect.value;
+            const dText = encodeURIComponent(dialogTextInput.value.trim() || 'Security Check');
+
+            const targetPage = `target.html?dest=${destUrl}&type=${dType}&msg=${dText}`;
+
+            testResult.textContent = 'Launching window...';
+
+            const newWin = window.open(targetPage, '_blank');
             if (!newWin) {
-                // If the WebView's handler entirely blocks window.open, this falls back safely
-                alert('Popup blocked or window.open tracking rejected by WebView configuration.');
+                testResult.textContent = 'Popup blocked or window.open failed in WebView configuration.';
+            } else {
+                testResult.textContent = `Window spawned. Navigation queued for ${decodeURIComponent(destUrl)}`;
             }
         });
     </script>
