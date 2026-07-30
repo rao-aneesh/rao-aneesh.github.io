@@ -1,30 +1,151 @@
+:root {
+    /* Default Dark Theme variables */
+    --bg-color: #121214;
+    --card-bg: #1e1e24;
+    --text-color: #f0f0f5;
+    --text-muted: #a0a0b0;
+    --border-color: #2e2e38;
+    --input-bg: #18181c;
+    --input-border: #3a3a48;
+    --primary-color: #007aff;
+    --primary-hover: #0056b3;
+    --secondary-bg: #282832;
+    --log-bg: #0d0d11;
+    --shadow-color: rgba(0, 0, 0, 0.4);
+    --header-link: #4da6ff;
+}
+
+[data-theme="light"] {
+    --bg-color: #f4f4f9;
+    --card-bg: #ffffff;
+    --text-color: #1c1c1e;
+    --text-muted: #666666;
+    --border-color: #e5e5ea;
+    --input-bg: #ffffff;
+    --input-border: #cccccc;
+    --primary-color: #007aff;
+    --primary-hover: #0056b3;
+    --secondary-bg: #e5e5ea;
+    --log-bg: #1e1e1e;
+    --shadow-color: rgba(0, 0, 0, 0.08);
+    --header-link: #007aff;
+}
+
+* {
+    box-sizing: border-box;
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
 body {
-    font-family: -apple-system, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     line-height: 1.6;
     padding: 20px;
-    background: #f4f4f9;
-    color: #333;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    margin: 0;
+    min-height: 100vh;
 }
+
+header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 24px;
+}
+
+header a {
+    color: var(--header-link);
+    text-decoration: none;
+    font-weight: bold;
+    display: inline-block;
+    margin-bottom: 4px;
+}
+
+header a:hover {
+    text-decoration: underline;
+}
+
 .card {
-    background: white;
-    padding: 15px;
-    border-radius: 8px;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    background: var(--card-bg);
+    padding: 20px;
+    border-radius: 12px;
+    box-shadow: 0 4px 12px var(--shadow-color);
     word-break: break-all;
+    border: 1px solid var(--border-color);
 }
+
 .test-list {
     list-style: none;
     padding: 0;
+    margin: 0;
 }
+
 .test-list li {
-    margin-bottom: 10px;
+    margin-bottom: 12px;
 }
+
 .test-list a {
     display: block;
-    padding: 15px;
-    background: #007aff;
+    padding: 16px;
+    background: var(--primary-color);
     color: white;
     text-decoration: none;
-    border-radius: 5px;
+    border-radius: 8px;
     text-align: center;
+    font-weight: bold;
+    box-shadow: 0 2px 6px rgba(0, 122, 255, 0.2);
+}
+
+.test-list a:hover {
+    background: var(--primary-hover);
+}
+
+/* Common form control styles */
+input[type="text"],
+input[type="url"],
+select,
+textarea {
+    background-color: var(--input-bg);
+    color: var(--text-color);
+    border: 1px solid var(--input-border);
+    border-radius: 6px;
+    padding: 10px;
+}
+
+input[type="text"]:focus,
+input[type="url"]:focus,
+select:focus,
+textarea:focus {
+    outline: none;
+    border-color: var(--primary-color);
+}
+
+/* Theme Toggle Button Component */
+.theme-toggle-btn {
+    background: var(--card-bg);
+    color: var(--text-color);
+    border: 1px solid var(--border-color);
+    padding: 8px 16px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: bold;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    box-shadow: 0 2px 5px var(--shadow-color);
+    user-select: none;
+    margin-left: auto;
+}
+
+.theme-toggle-btn:hover {
+    border-color: var(--primary-color);
+    background: var(--secondary-bg);
 }

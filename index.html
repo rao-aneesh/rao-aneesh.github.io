@@ -5,18 +5,23 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>WebView Test Suite</title>
+    <script src="scripts/theme.js"></script>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
     <header>
-        <h1>WebView Environment Inspector</h1>
-        <div id="env-report" class="card">
-            <p><strong>User Agent:</strong> <span id="ua-string">Loading...</span></p>
-            <p><strong>Platform:</strong> <span id="platform">...</span></p>
-            <p><strong>Cookies Enabled:</strong> <span id="cookies">...</span></p>
+        <div>
+            <h1>WebView Environment Inspector</h1>
         </div>
+        <button id="theme-toggle" class="theme-toggle-btn">☀️ Light Mode</button>
     </header>
+
+    <div id="env-report" class="card" style="margin-bottom: 25px;">
+        <p><strong>User Agent:</strong> <span id="ua-string">Loading...</span></p>
+        <p><strong>Platform:</strong> <span id="platform">...</span></p>
+        <p><strong>Cookies Enabled:</strong> <span id="cookies">...</span></p>
+    </div>
 
     <main>
         <h2>Available Tests</h2>
